@@ -95,7 +95,10 @@ body { height: 100dvh; overflow: hidden; }
 }
 
 @media (min-width: 52rem) {
-  .am-stage { display: grid; grid-template-columns: 22rem minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+  .am-stage { display: grid; grid-template-columns: clamp(22rem, 40%, 28rem) minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+
+  /* A wider card keeps a square cover only while the window is tall enough for it. */
+  .am-player .am-now .am-cover { width: min(100%, 48dvh); justify-self: center; }
 
   .am-player, .am-tracks { max-height: 100%; }
 }
