@@ -96,13 +96,22 @@ body { height: 100dvh; overflow: hidden; }
 }
 
 @media (min-width: 52rem) {
-  /* Both panels fill the window height, so their tops and bottoms line up. */
-  .am-stage { display: grid; grid-template-columns: clamp(22rem, 40%, 28rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1.5rem; }
+  /* The player card sets the height and the list matches it (contain: size gives the list
+     no height of its own); in a tall window the pair sits centered. */
+  .am { justify-content: center; }
 
-  .am-player { display: flex; flex-direction: column; justify-content: center; }
+  .am-stage {
+    flex: 0 1 auto;
+    display: grid;
+    grid-template-columns: clamp(22rem, 40%, 28rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, auto);
+    gap: 1.5rem;
+  }
+
+  .am-tracks { contain: size; }
 
   /* A wider card keeps a square cover only while the window is tall enough for it. */
-  .am-player .am-now .am-cover { width: min(100%, 48dvh); justify-self: center; }
+  .am-player .am-now .am-cover { width: min(100%, calc(100dvh - 26rem)); justify-self: center; }
 
 }
 
