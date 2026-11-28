@@ -2,11 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Automix</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101010">
+  <meta name="description" content="Pre-mixed sets with their track list, now playing and up next.">
+  <title>NoMercy Automix</title>
+  <link rel="preload" href="./fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232e90fa'/%3E%3Cpath d='M12 9v14l11-7z' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
+  <link rel="modulepreload" href="./player.js">
 </head>
 <body>
+  <header class="am-page-head">
+    <div class="am-brand">
+      <p class="am-eyebrow">NoMercy Automix</p>
+      <h1 id="automix-title" class="am-mixtitle"></h1>
+      <p id="automix-subtitle" class="am-mixsub"></p>
+    </div>
+    <nav id="automix-mixes" class="am-mixes"></nav>
+  </header>
   <main id="automix"></main>
   <div id="automix-audio" hidden></div>
   <script type="module" src="./player.js"></script>

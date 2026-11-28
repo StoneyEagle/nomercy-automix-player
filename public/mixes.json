@@ -1,0 +1,18 @@
+[
+  {
+    "id": "usa-top-40-2000-01-03",
+    "title": "USA Singles Top 40",
+    "subtitle": "3 January 2000",
+    "set": "https://home.phillippepelzer.me/USA.Singles.Top.40.-.2000-01-03.-.mix.mp3",
+    "chapters": "mixes/usa-top-40-2000-01-03.vtt",
+    "covers": "mixes/usa-top-40-2000-01-03.json"
+  },
+  {
+    "id": "usa-top-40-2010-01-02",
+    "title": "USA Singles Top 40",
+    "subtitle": "2 January 2010",
+    "set": "https://home.phillippepelzer.me/USA.Singles.Top.40.-.2010-01-02.-.mix.mp3",
+    "chapters": "mixes/usa-top-40-2010-01-02.vtt",
+    "covers": "mixes/usa-top-40-2010-01-02.json"
+  }
+]
