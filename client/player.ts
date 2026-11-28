@@ -1,15 +1,12 @@
 import type { MusicPlaylistItem } from '@nomercy-entertainment/nomercy-music-player';
 import { nmplayer } from '@nomercy-entertainment/nomercy-music-player';
-import { AudioElementBackend } from '@nomercy-entertainment/nomercy-music-player/adapters/audio-backend';
+import { CastSenderPlugin } from '@nomercy-entertainment/nomercy-music-player/plugins/cast-sender';
 import { AutomixKeyHandlerPlugin } from './automixKeys';
 import { AutomixListPlugin } from './automixListPlugin';
 import { AutomixMediaSessionPlugin } from './automixMediaSession';
-import { CastBackend } from './castBackend';
-import { startCast } from './castLink';
 import type { Covers, Mix } from './mixes';
 import { loadJson, pickMix } from './mixes';
 import { strings } from './strings';
-import { trackWindow } from './trackWindow';
 
 interface MixItem extends MusicPlaylistItem {
   tracks: Array<{ kind: 'chapters'; file: string }>;
@@ -62,26 +59,7 @@ async function start(mount: HTMLElement): Promise<void> {
     ? `${mix.title} · ${strings.brand}`
     : strings.brand;
 
-  // Plain <audio>: a mix on a host without CORS headers must still play.
-  // Wrapped so a cast can take over play, pause, seek and the clock.
-  const audioHost = document.getElementById(AUDIO_HOST) ?? undefined;
-  const backend = new CastBackend(new AudioElementBackend(audioHost));
   const player = nmplayer<MixItem>(AUDIO_HOST);
-
-  const cast = startCast(backend, () => {
-    const chapters = player.chapters();
-    const { current } = trackWindow(chapters, player.time());
-    const cue = chapters[current]?.title;
-
-    return {
-      title: mix.title || strings.brand,
-      artist: mix.subtitle,
-      album: strings.brand,
-      ...(cue && covers[cue]
-        ? { image: covers[cue] }
-        : {}),
-    };
-  });
 
   player
     .addPlugin(AutomixListPlugin, {
@@ -92,18 +70,20 @@ async function start(mount: HTMLElement): Promise<void> {
       ...(mixes.length > 1
         ? { actions: mixSwitcher(mixes, mix) }
         : {}),
-      ...(cast
-        ? { cast }
-        : {}),
     })
     .addPlugin(AutomixKeyHandlerPlugin)
     .addPlugin(AutomixMediaSessionPlugin)
+    .addPlugin(CastSenderPlugin)
+    // Plain <audio>: a mix on a host without CORS headers must still play.
     .setup({
       backend: 'audio-element',
-      backendFactory: () => backend,
       playlist: [{
         id: mix.id,
         name: mix.title || strings.brand,
+        ...(mix.subtitle
+          ? { artist: mix.subtitle }
+          : {}),
+        album: strings.brand,
         url: mix.set,
         tracks: [{ kind: 'chapters', file: mix.chapters }],
       }],

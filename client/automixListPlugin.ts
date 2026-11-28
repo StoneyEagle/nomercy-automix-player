@@ -1,6 +1,7 @@
 import type { Chapter } from '@nomercy-entertainment/nomercy-player-core';
 import type { NMMusicPlayer } from '@nomercy-entertainment/nomercy-music-player';
 import { Plugin } from '@nomercy-entertainment/nomercy-player-core';
+import { CastSenderPlugin } from '@nomercy-entertainment/nomercy-music-player/plugins/cast-sender';
 import { MediaSessionPlugin } from '@nomercy-entertainment/nomercy-music-player/plugins/media-session';
 import { icons } from './icons';
 import type { Covers } from './mixes';
@@ -19,8 +20,6 @@ export interface AutomixListOptions {
   covers?: Covers;
   /** Extra controls above the player, such as a mix switcher. */
   actions?: HTMLElement;
-  /** A cast button, shown on the now playing line. */
-  cast?: HTMLElement;
 }
 
 const EQ_BARS = 5;
@@ -98,6 +97,7 @@ export class AutomixListPlugin
   private markBar = element('div', 'am-marks');
   private sheetButton = iconButton('am-sheetbtn', strings.tracklist, icons.list);
   private closeButton = iconButton('am-close', strings.close, icons.close);
+  private castButton = iconButton('am-cast', strings.cast, icons.cast);
   private marks: Array<{
     start: number;
     end: number;
@@ -141,7 +141,49 @@ export class AutomixListPlugin
     this.on('ended', () =>
       this.renderToggle(false));
 
+    this.on(CastSenderPlugin, 'cast:availability', ({ available }) => {
+      this.castButton.hidden = !available;
+    });
+
+    this.on(CastSenderPlugin, 'cast:connected', ({ deviceName }) =>
+      this.renderCast(deviceName));
+
+    this.on(CastSenderPlugin, 'cast:disconnected', () =>
+      this.renderCast(null));
+
     this.renderList(this.player.chapters());
+  }
+
+  /** The player's cast-sender plugin, when the page added it. */
+  private castSender(): CastSenderPlugin | undefined {
+    return this.player.getPluginById<CastSenderPlugin>(CastSenderPlugin.id);
+  }
+
+  private toggleCast(): void {
+    const sender = this.castSender();
+
+    if (!sender) return;
+
+    if (sender.isConnected()) {
+      sender.disconnect();
+
+      return;
+    }
+
+    this.castButton.dataset['state'] = 'connecting';
+
+    // A closed device picker rejects; the plugin reports it as cast:error.
+    void sender.connect()
+      .catch(() => undefined)
+      .finally(() => delete this.castButton.dataset['state']);
+  }
+
+  private renderCast(device: string | null): void {
+    this.castButton.setAttribute('aria-pressed', String(device !== null));
+
+    this.castButton.setAttribute('aria-label', device === null
+      ? strings.cast
+      : `${strings.castingTo} ${device}`);
   }
 
   override dispose(): void {
@@ -181,6 +223,9 @@ export class AutomixListPlugin
         this.setSheet(false);
       }
     });
+
+    this.lifecycle.listen(this.castButton, 'click', () =>
+      this.toggleCast());
 
     this.lifecycle.listen(this.toggle, 'click', () =>
       void this.player.togglePlayback());
@@ -237,11 +282,10 @@ export class AutomixListPlugin
     const nowLine = element('div', 'am-nowline');
 
     nowText.append(this.nowTitle, this.nowArtist);
-    nowLine.append(nowText);
-
-    if (this.opts.cast) {
-      nowLine.append(this.opts.cast);
-    }
+    // Hidden until the cast-sender plugin sees a device.
+    this.castButton.hidden = true;
+    this.castButton.setAttribute('aria-pressed', 'false');
+    nowLine.append(nowText, this.castButton);
 
     now.append(this.nowCover, nowLine);
     buttons.append(this.previous, this.toggle, this.next);

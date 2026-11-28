@@ -27,11 +27,37 @@ const chapters: Chapter[] = [
   },
 ];
 
+/** The part of the player's cast-sender plugin the cast button uses. */
+class FakeCastSender {
+  connects = 0;
+  disconnects = 0;
+  connected = false;
+
+  isConnected(): boolean {
+    return this.connected;
+  }
+
+  async connect(): Promise<void> {
+    this.connects++;
+  }
+
+  disconnect(): void {
+    this.disconnects++;
+  }
+}
+
 class MixPlayer extends StubPlayer {
   at = 0;
   length = 120;
   list: Chapter[] = chapters;
   sought: number[] = [];
+  castSender = new FakeCastSender();
+
+  override getPluginById<P extends object = object>(id: string): P | undefined {
+    return id === 'cast-sender'
+      ? this.castSender as unknown as P
+      : undefined;
+  }
 
   override chapters(): ReadonlyArray<Chapter> {
     return this.list;
@@ -173,6 +199,32 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(rows()).toHaveLength(3);
     rows()[0]?.click();
     expect(mix().sought.at(-1)).toBe(1);
+  });
+
+  it('shows the cast button while the cast-sender plugin sees a device, and casts on click', () => {
+    const button = (): HTMLButtonElement | null => mount.querySelector<HTMLButtonElement>('.am-cast');
+
+    expect(button()?.hidden).toBe(true);
+    mix().emit('plugin:cast-sender:cast:availability', { available: true });
+    expect(button()?.hidden).toBe(false);
+    button()?.click();
+    expect(mix().castSender.connects).toBe(1);
+  });
+
+  it('names the TV while casting and stops the cast on a second click', () => {
+    const button = (): HTMLButtonElement | null => mount.querySelector<HTMLButtonElement>('.am-cast');
+
+    mix().emit('plugin:cast-sender:cast:availability', { available: true });
+    mix().castSender.connected = true;
+    mix().emit('plugin:cast-sender:cast:connected', { deviceName: 'Living room TV' });
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    expect(button()?.getAttribute('aria-label')).toBe(`${strings.castingTo} Living room TV`);
+    button()?.click();
+    expect(mix().castSender.disconnects).toBe(1);
+    mix().castSender.connected = false;
+    mix().emit('plugin:cast-sender:cast:disconnected');
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.getAttribute('aria-label')).toBe(strings.cast);
   });
 
   it('says so when the mix has no track list', () => {
