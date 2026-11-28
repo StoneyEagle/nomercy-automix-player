@@ -1,0 +1,28 @@
+{
+  "name": "nomercy-automix-player",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A small static player for one mix file and a WebVTT chapter list: current track, up next, track list.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@nomercy-entertainment/strict-typescript": "0.1.1",
+    "esbuild": "0.28.2",
+    "eslint": "^10.15.0",
+    "jsdom": "^26.1.0",
+    "puppeteer-core": "^24.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@nomercy-entertainment/nomercy-music-player": "2.9.2",
+    "@nomercy-entertainment/nomercy-player-core": "2.9.3"
+  }
+}
