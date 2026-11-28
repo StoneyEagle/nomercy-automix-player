@@ -92,15 +92,18 @@ body { height: 100dvh; overflow: hidden; }
   align-content: start;
   scrollbar-width: thin;
   scrollbar-color: rgb(248 249 250 / .2) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
 }
 
 @media (min-width: 52rem) {
-  .am-stage { display: grid; grid-template-columns: clamp(22rem, 40%, 28rem) minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+  /* Both panels fill the window height, so their tops and bottoms line up. */
+  .am-stage { display: grid; grid-template-columns: clamp(22rem, 40%, 28rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1.5rem; }
+
+  .am-player { display: flex; flex-direction: column; justify-content: center; }
 
   /* A wider card keeps a square cover only while the window is tall enough for it. */
   .am-player .am-now .am-cover { width: min(100%, 48dvh); justify-self: center; }
 
-  .am-player, .am-tracks { max-height: 100%; }
 }
 
 .am-panel {
