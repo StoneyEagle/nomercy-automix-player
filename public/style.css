@@ -2,7 +2,8 @@
 @font-face { font-family: Poppins; font-weight: 500; font-display: swap; src: url('./fonts/poppins-500.woff2') format('woff2'); }
 @font-face { font-family: Poppins; font-weight: 600; font-display: swap; src: url('./fonts/poppins-600.woff2') format('woff2'); }
 
-/* Vidmount tokens (vidmount.com). Full blue only on the play button. */
+/* Vidmount tokens (vidmount.com). Full blue only on the play button.
+   No backdrop-filter: the backdrop is already blurred, and it froze painting in large windows. */
 :root {
   --primary: #2e90fa;
   --bg: #101010;
@@ -69,7 +70,6 @@ body { height: 100dvh; overflow: hidden; }
   color: var(--gray-1);
   font-size: .875rem;
   text-decoration: none;
-  backdrop-filter: blur(16px);
 }
 
 .am-mixlink:hover { background: var(--active); }
@@ -118,7 +118,6 @@ body { height: 100dvh; overflow: hidden; }
   border: 1px solid var(--line);
   border-radius: 1.5rem;
   background: var(--glass);
-  backdrop-filter: blur(24px);
 }
 
 /* Now playing */

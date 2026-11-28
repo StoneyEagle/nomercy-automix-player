@@ -29,6 +29,7 @@ const chapters: Chapter[] = [
 
 class MixPlayer extends StubPlayer {
   at = 0;
+  length = 120;
   list: Chapter[] = chapters;
   sought: number[] = [];
 
@@ -40,9 +41,9 @@ class MixPlayer extends StubPlayer {
     return {
       time: this.at,
       position: this.at,
-      duration: 120,
+      duration: this.length,
       buffered: 0,
-      remaining: 120 - this.at,
+      remaining: this.length - this.at,
       percentage: 0,
     };
   }
@@ -127,6 +128,16 @@ describePlugin(AutomixListPlugin, (ctx) => {
 
     expect(lefts.map(Math.round)).toEqual([0, 33, 67]);
     expect(fills).toEqual(['scaleX(1)', 'scaleX(0.5)', 'scaleX(0)']);
+  });
+
+  it('draws the marks and the length as soon as the length is known, before play', () => {
+    mix().length = 0;
+    mix().emit('chapters', { chapters });
+    expect(mount.querySelectorAll('.am-mark')).toHaveLength(0);
+    mix().length = 120;
+    mix().emit('duration', { duration: 120 });
+    expect(mount.querySelectorAll('.am-mark')).toHaveLength(3);
+    expect(mount.querySelector('.am-tracks .am-meta')?.textContent).toBe(`3 ${strings.tracks} • 2:00`);
   });
 
   it('puts the cover of the track playing now behind the page', () => {

@@ -118,6 +118,10 @@ export class AutomixListPlugin
     this.on('seeked', () =>
       this.sync());
 
+    // The length arrives with the audio's metadata, before any time event.
+    this.on('duration', () =>
+      this.sync());
+
     this.on('chapter', () =>
       this.sync());
 
