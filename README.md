@@ -2,7 +2,8 @@
 
 A small static page for pre-mixed DJ sets: one audio file that already holds
 the whole mix. It shows the track playing now with its cover, the one up next
-with a countdown, a map of the whole set, and the full track list. It is the
+with a countdown, a seek bar with a mark for every track, and the full track
+list. On a phone the track list opens as a sheet over the player. It is the
 NoMercy music player plus one plugin (`AutomixListPlugin`).
 
 The page does no mixing. The tracks are the chapters of a WebVTT file, read by
@@ -33,8 +34,8 @@ CORS headers: the page plays it in a plain `<audio>` element.
 ]
 ```
 
-The first mix plays by default; `?mix=<id>` picks another, and the header shows
-a switcher when there is more than one. `?set=<mp3>&chapters=<vtt>` plays any
+The first mix plays by default; `?mix=<id>` picks another, and a row of links
+above the player switches mixes when there is more than one. `?set=<mp3>&chapters=<vtt>` plays any
 file without a list.
 
 ## The track list (WebVTT)
@@ -69,7 +70,8 @@ same and show the current track.
 
 ## Develop
 
-`npm run check` runs typecheck, lint, tests, the build and the first-download
+`npm run dev` serves the page on http://127.0.0.1:5610/ and reloads it on every
+save. `npm run check` runs typecheck, lint, tests, the build and the first-download
 size gate (`config.entryBudgetGzipBytes` in package.json). `CHROME_PATH=<chrome
 executable> node scripts/proof.mjs <base url> <screenshot dir> [mix url]` runs
 the live check in its own muted headless Chrome.
