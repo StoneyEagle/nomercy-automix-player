@@ -111,8 +111,8 @@ declare global {
 
 const SDK_URL = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
-/** How long a resumed session may take to report what the receiver plays. */
-const RESUME_WAIT_MS = 2000;
+/** How long a new or resumed session may take to report what the receiver plays. */
+const JOIN_WAIT_MS = 2000;
 
 /** Load the Cast SDK once. Resolves with the two namespaces, or null where Cast does not exist. */
 function loadSdk(): Promise<null | { framework: SdkFramework; chromeCast: SdkChromeCast }> {
@@ -352,12 +352,9 @@ export function startCast(backend: CastBackend, meta: () => RemoteMeta): HTMLBut
 
       const remote = new SdkRemote(session, framework, chromeCast);
 
-      // A resumed session (page reload) needs a moment to say what the receiver plays.
-      const settled = event.sessionState === states.SESSION_RESUMED
-        ? remote.settle(RESUME_WAIT_MS)
-        : Promise.resolve();
-
-      void settled
+      // Resumed and joined sessions need a moment to say what the TV plays;
+      // loading before that restarted a playing TV at 0:00, paused.
+      void remote.settle(JOIN_WAIT_MS)
         .then(() => backend.attach(remote, meta()))
         .catch(() => {
           backend.detach();
