@@ -1,12 +1,20 @@
 // Live proof in its own muted headless Chrome. Usage: node scripts/proof.mjs <base url> <shots dir> [real mix url]
+// Needs CHROME_PATH (the Chrome executable); the profile goes to the system temp folder.
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const [base, shots, realUrl] = process.argv.slice(2);
-const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const chrome = process.env.CHROME_PATH;
+if (!chrome) {
+  console.error('Set CHROME_PATH to the Chrome executable.');
+  process.exit(1);
+}
 const browser = await puppeteer.launch({
   executablePath: chrome,
   headless: true,
-  userDataDir: 'C:/Projects/.work/tmp/automix-proof',
+  userDataDir: await mkdtemp(join(tmpdir(), 'automix-proof-')),
   args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'],
 });
 const out = [];

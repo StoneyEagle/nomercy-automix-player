@@ -34,6 +34,7 @@ Other Artist – Second Song
 
 ## Develop
 
-`npm run check` runs typecheck, lint, tests and the build. `node
-scripts/proof.mjs <base url> <screenshot dir> [mix url]` runs the live check in
-its own muted headless Chrome.
+`npm run check` runs typecheck, lint, tests, the build and the first-download
+size gate (`config.entryBudgetGzipBytes` in package.json). `CHROME_PATH=<chrome
+executable> node scripts/proof.mjs <base url> <screenshot dir> [mix url]` runs
+the live check in its own muted headless Chrome.
