@@ -110,24 +110,16 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(rows().map((row) => row.dataset['played'] === 'true')).toEqual([true, true, false]);
   });
 
-  it('heads the page like the app\'s list page: title, track count and length', () => {
+  it('heads the track list with the mix title, track count and length', () => {
     mix().emit('time', mix().timeData());
-    expect(mount.querySelector('.am-head .am-headtitle')?.textContent).toBe('Test mix');
-    expect(mount.querySelector('.am-head .am-meta')?.textContent).toBe(`3 ${strings.tracks} • 2:00`);
+    expect(mount.querySelector('.am-tracks .am-headtitle')?.textContent).toBe('Test mix');
+    expect(mount.querySelector('.am-tracks .am-meta')?.textContent).toBe(`3 ${strings.tracks} • 2:00`);
   });
 
-  it('filters the list by the text in the filter box', () => {
-    const filter = mount.querySelector<HTMLInputElement>('.am-filter input');
-
-    if (!filter)
-      throw new Error('filter expected');
-
-    filter.value = 'two';
-    filter.dispatchEvent(new Event('input'));
-    expect(rows().filter((row) => !row.closest('li')?.hidden)).toHaveLength(1);
-    filter.value = '';
-    filter.dispatchEvent(new Event('input'));
-    expect(rows().filter((row) => !row.closest('li')?.hidden)).toHaveLength(3);
+  it('puts the cover of the track playing now behind the page', () => {
+    mix().at = 50;
+    mix().emit('time', mix().timeData());
+    expect(mount.querySelector<HTMLElement>('.am-backdrop')?.style.backgroundImage).toContain('second.jpg');
   });
 
   it('leaves the player\'s gap fillers out and seeks by the player\'s own index', () => {
