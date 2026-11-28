@@ -21,6 +21,16 @@ export function trackWindow(cues: ReadonlyArray<{ start: number }>, time: number
     : -1 } as const satisfies TrackWindow;
 }
 
+/** Where track `index` starts and ends in a mix of `duration` seconds; the next cue's start ends it. */
+export function trackSpan(cues: ReadonlyArray<{ start: number }>, index: number, duration: number) {
+  const cue = cues[index];
+
+  if (!cue)
+    return { start: 0, end: 0 };
+
+  return { start: cue.start, end: cues[index + 1]?.start ?? duration };
+}
+
 /** Cue text is "Artist – Title"; text without a separator is all title. */
 export function splitCue(text: string): { artist: string; title: string } {
   const match = /^(.+?)\s+[–-]\s+(.+)$/.exec(text);

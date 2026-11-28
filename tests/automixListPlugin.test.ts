@@ -97,12 +97,54 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(rows()).toHaveLength(3);
   });
 
+  it('shows the cover of the current track and a countdown to the next', () => {
+    mix().at = 50;
+    mix().emit('time', mix().timeData());
+    expect(mount.querySelector<HTMLImageElement>('.am-hero .am-cover img')?.src).toBe('https://img.example.org/second.jpg');
+    expect(mount.querySelector('.am-next .am-in')?.textContent).toBe(`${strings.inTime} 0:30`);
+  });
+
+  it('dims the tracks already played', () => {
+    mix().at = 85;
+    mix().emit('time', mix().timeData());
+    expect(rows().map((row) => row.dataset['played'] === 'true')).toEqual([true, true, false]);
+  });
+
+  it('puts one marker on the timeline per track change', () => {
+    mix().emit('time', mix().timeData());
+    expect(mount.querySelectorAll('.am-marker')).toHaveLength(2);
+  });
+
+  it('leaves the player\'s gap fillers out and seeks by the player\'s own index', () => {
+    const filler: Chapter = {
+      index: 0,
+      start: 0,
+      end: 5,
+      title: 'Chapter',
+      synthetic: true,
+    };
+    const shifted = chapters.map((chapter) => ({ ...chapter, index: chapter.index + 1 }));
+
+    mix().list = [filler, ...shifted];
+    mix().emit('chapters', { chapters: mix().list });
+    expect(rows()).toHaveLength(3);
+    rows()[0]?.click();
+    expect(mix().sought.at(-1)).toBe(1);
+  });
+
   it('says so when the mix has no track list', () => {
     mix().list = [];
     mix().emit('chapters', { chapters: [] });
     expect(mount.querySelector('.am-empty')?.textContent).toBe(strings.noTracks);
   });
-}, { opts: { mount }, createPlayer: () => new MixPlayer() });
+}, {
+  opts: {
+    mount,
+    album: 'Test mix',
+    covers: { 'Artist Two – Second': 'https://img.example.org/second.jpg' },
+  },
+  createPlayer: () => new MixPlayer(),
+});
 
 it('removes its elements on dispose', () => {
   expect(mount.children).toHaveLength(0);

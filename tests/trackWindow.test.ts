@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { trackWindow } from '../client/trackWindow';
+import { trackSpan, trackWindow } from '../client/trackWindow';
 
 const cues = [{ start: 0 }, { start: 40 }, { start: 80 }];
+
+describe('trackSpan', () => {
+  it('ends a track where the next one starts', () => {
+    expect(trackSpan(cues, 1, 126)).toEqual({ start: 40, end: 80 });
+  });
+
+  it('ends the last track at the end of the mix', () => {
+    expect(trackSpan(cues, 2, 126)).toEqual({ start: 80, end: 126 });
+  });
+
+  it('is empty for no track', () => {
+    expect(trackSpan(cues, -1, 126)).toEqual({ start: 0, end: 0 });
+  });
+});
 
 describe('trackWindow', () => {
   it('is on the first track at time 0', () => {
