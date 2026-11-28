@@ -68,6 +68,21 @@ Space plays and pauses, arrows seek and change the volume, `n` and `p` jump to
 the next and the previous track. Media keys and the phone lock screen do the
 same and show the current track.
 
+## Cast
+
+In Chrome, a cast button shows next to the track title once Chrome finds a
+Chromecast or a TV with Google Cast. Pick a device and the mix moves there at
+the same spot, playing or paused as it was. The page goes silent. Its buttons,
+seek bar, track list, keys and lock screen then control the TV, and the page
+follows the TV's clock. Stop casting and the mix carries on in the page from
+where the TV was.
+
+The TV plays the mix file itself through Google's Default Media Receiver, so
+the audio host must allow the TV to fetch it (plain HTTPS with range requests
+is enough). The page loads Google's Cast script from `gstatic.com` in Chrome
+only; other browsers get no cast button. Volume stays separate: the TV keeps
+its own.
+
 ## Develop
 
 `npm run dev` serves the page on http://127.0.0.1:5610/ and reloads it on every

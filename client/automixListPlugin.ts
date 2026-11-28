@@ -19,6 +19,8 @@ export interface AutomixListOptions {
   covers?: Covers;
   /** Extra controls above the player, such as a mix switcher. */
   actions?: HTMLElement;
+  /** A cast button, shown on the now playing line. */
+  cast?: HTMLElement;
 }
 
 const EQ_BARS = 5;
@@ -232,8 +234,16 @@ export class AutomixListPlugin
     const nextText = element('div', 'am-text');
     const nextLabel = element('p', 'am-label', strings.upNext);
 
+    const nowLine = element('div', 'am-nowline');
+
     nowText.append(this.nowTitle, this.nowArtist);
-    now.append(this.nowCover, nowText);
+    nowLine.append(nowText);
+
+    if (this.opts.cast) {
+      nowLine.append(this.opts.cast);
+    }
+
+    now.append(this.nowCover, nowLine);
     buttons.append(this.previous, this.toggle, this.next);
     this.seek.type = 'range';
     this.seek.min = '0';

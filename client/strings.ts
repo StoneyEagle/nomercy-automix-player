@@ -21,6 +21,8 @@ export const strings = {
   playTrack: 'Play track',
   tracks: 'tracks',
   noTracks: 'No track list for this mix',
+  cast: 'Cast to a device',
+  castingTo: 'Casting to',
   noMixes: 'No mix to play.',
   loadFailed: 'The mix could not be loaded.',
 } as const;
