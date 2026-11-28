@@ -100,7 +100,7 @@ describePlugin(AutomixListPlugin, (ctx) => {
   it('shows the cover of the current track and a countdown to the next', () => {
     mix().at = 50;
     mix().emit('time', mix().timeData());
-    expect(mount.querySelector<HTMLImageElement>('.am-hero .am-cover img')?.src).toBe('https://img.example.org/second.jpg');
+    expect(mount.querySelector<HTMLImageElement>('.am-now .am-cover img')?.src).toBe('https://img.example.org/second.jpg');
     expect(mount.querySelector('.am-next .am-in')?.textContent).toBe(`${strings.inTime} 0:30`);
   });
 
@@ -110,14 +110,24 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(rows().map((row) => row.dataset['played'] === 'true')).toEqual([true, true, false]);
   });
 
-  it('draws the mix map: one block per track, sized by its length, the current one marked', () => {
-    mix().at = 50;
+  it('heads the page like the app\'s list page: title, track count and length', () => {
     mix().emit('time', mix().timeData());
+    expect(mount.querySelector('.am-head .am-headtitle')?.textContent).toBe('Test mix');
+    expect(mount.querySelector('.am-head .am-meta')?.textContent).toBe(`3 ${strings.tracks} • 2:00`);
+  });
 
-    const blocks = [...mount.querySelectorAll<HTMLElement>('.am-map .am-seg')];
+  it('filters the list by the text in the filter box', () => {
+    const filter = mount.querySelector<HTMLInputElement>('.am-filter input');
 
-    expect(blocks.map((block) => block.style.flexGrow)).toEqual(['40', '40', '40']);
-    expect(blocks.map((block) => block.dataset['state'])).toEqual(['played', 'current', 'coming']);
+    if (!filter)
+      throw new Error('filter expected');
+
+    filter.value = 'two';
+    filter.dispatchEvent(new Event('input'));
+    expect(rows().filter((row) => !row.closest('li')?.hidden)).toHaveLength(1);
+    filter.value = '';
+    filter.dispatchEvent(new Event('input'));
+    expect(rows().filter((row) => !row.closest('li')?.hidden)).toHaveLength(3);
   });
 
   it('leaves the player\'s gap fillers out and seeks by the player\'s own index', () => {
@@ -145,7 +155,8 @@ describePlugin(AutomixListPlugin, (ctx) => {
 }, {
   opts: {
     mount,
-    album: 'Test mix',
+    title: 'Test mix',
+    subtitle: 'One',
     covers: { 'Artist Two – Second': 'https://img.example.org/second.jpg' },
   },
   createPlayer: () => new MixPlayer(),

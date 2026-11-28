@@ -13,8 +13,11 @@ interface MixItem extends MusicPlaylistItem {
 
 const MIXES_FILE = './mixes.json';
 
-/** The mix switcher in the page header: one link per mix, the playing one marked. */
-function renderSwitcher(nav: HTMLElement, mixes: ReadonlyArray<Mix>, playing: Mix): void {
+/** The mix switcher for the control row: one link per mix, the playing one marked. */
+function mixSwitcher(mixes: ReadonlyArray<Mix>, playing: Mix): HTMLElement {
+  const nav = document.createElement('nav');
+
+  nav.className = 'am-mixes';
   nav.setAttribute('aria-label', strings.mixes);
 
   nav.replaceChildren(...mixes.map((mix) => {
@@ -30,6 +33,8 @@ function renderSwitcher(nav: HTMLElement, mixes: ReadonlyArray<Mix>, playing: Mi
 
     return link;
   }));
+
+  return nav;
 }
 
 async function start(mount: HTMLElement): Promise<void> {
@@ -50,27 +55,15 @@ async function start(mount: HTMLElement): Promise<void> {
     ? `${mix.title} · ${strings.brand}`
     : strings.brand;
 
-  const title = document.getElementById('automix-title');
-  const subtitle = document.getElementById('automix-subtitle');
-  const nav = document.getElementById('automix-mixes');
-
-  if (title) {
-    title.textContent = mix.title || strings.brand;
-  }
-
-  if (subtitle) {
-    subtitle.textContent = mix.subtitle;
-  }
-
-  if (nav && mixes.length > 1) {
-    renderSwitcher(nav, mixes, mix);
-  }
-
   const player = nmplayer<MixItem>('automix-audio')
     .addPlugin(AutomixListPlugin, {
       mount,
       covers,
-      album: mix.title || strings.brand,
+      title: mix.title || strings.brand,
+      subtitle: mix.subtitle,
+      ...(mixes.length > 1
+        ? { actions: mixSwitcher(mixes, mix) }
+        : {}),
     })
     .addPlugin(AutomixKeyHandlerPlugin)
     .addPlugin(AutomixMediaSessionPlugin)

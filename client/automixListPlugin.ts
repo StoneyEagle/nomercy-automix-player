@@ -5,17 +5,25 @@ import { MediaSessionPlugin } from '@nomercy-entertainment/nomercy-music-player/
 import { icons } from './icons';
 import type { Covers } from './mixes';
 import { strings } from './strings';
+import { coverThemeColor } from './themeColor';
 import { formatClock, splitCue, trackSpan, trackWindow } from './trackWindow';
 
 /** Options for {@link AutomixListPlugin}. */
 export interface AutomixListOptions {
-  /** The element the player renders into. */
+  /** The element the page renders into. */
   mount: HTMLElement;
+  /** The mix name: the page heading and the album on the lock screen. */
+  title?: string;
+  /** A second heading line, such as the chart date. */
+  subtitle?: string;
   /** Cue text to cover image URL; a track without one gets a lettered tile. */
   covers?: Covers;
-  /** The mix name, shown as the album on the lock screen. */
-  album?: string;
+  /** Extra controls for the control row, such as a mix switcher. */
+  actions?: HTMLElement;
 }
+
+const MOSAIC = 4;
+const EQ_BARS = 5;
 
 /** Events emitted by {@link AutomixListPlugin}. */
 export interface AutomixListEvents {
@@ -43,15 +51,14 @@ function iconButton(className: string, label: string, svg: string): HTMLButtonEl
   return button;
 }
 
-/** Where a track sits relative to the one playing: the mix map styles each block by it. */
-function segState(index: number, current: number): 'played' | 'current' | 'coming' {
-  if (index < current)
-    return 'played';
+function eqSpinner(): HTMLElement {
+  const bars = element('span', 'am-eq');
 
-  if (index === current)
-    return 'current';
+  for (let i = 0; i < EQ_BARS; i++) {
+    bars.append(element('span', 'am-eqbar'));
+  }
 
-  return 'coming';
+  return bars;
 }
 
 /** A stable hue per name, so a track without cover art keeps its color. */
@@ -65,21 +72,23 @@ function hueOf(text: string): number {
   return hash;
 }
 
-/** The face of one pre-mixed set; its tracks are the chapters of the mix's WebVTT list. */
+/** A pre-mixed set as a NoMercy list page: header, control row, track table and the app's player bar. */
 export class AutomixListPlugin
   extends Plugin<NMMusicPlayer, AutomixListOptions, AutomixListEvents> {
   static override readonly id: string = 'automix-list';
-  static override readonly version: string = '0.2.0';
-  static override readonly description: string = 'Now playing, up next and the track list of a pre-mixed set';
+  static override readonly version: string = '0.3.0';
+  static override readonly description: string = 'List page and player bar for a pre-mixed set';
 
   private root = element('section', 'am');
   private backdrop = element('div', 'am-backdrop');
-  private heroCover = element('div', 'am-cover am-cover-lg');
-  private nowTitle = element('h2', 'am-title');
+  private mosaic = element('div', 'am-mosaic');
+  private meta = element('p', 'am-meta');
+  private bigPlay = iconButton('am-bigplay', strings.play, icons.play);
+  private filter = element('input', '');
+  private nowCover = element('div', 'am-cover');
+  private nowTitle = element('p', 'am-title');
   private nowArtist = element('p', 'am-artist');
-  private trackFill = element('div', 'am-trackfill');
-  private trackClock = element('p', 'am-trackclock');
-  private nextCover = element('div', 'am-cover am-cover-sm');
+  private nextCover = element('div', 'am-cover');
   private nextIn = element('span', 'am-in');
   private nextTitle = element('p', 'am-title');
   private nextArtist = element('p', 'am-artist');
@@ -89,14 +98,12 @@ export class AutomixListPlugin
   private elapsed = element('span', 'am-clock');
   private total = element('span', 'am-clock');
   private seek = element('input', 'am-seek');
-  private map = element('div', 'am-map');
-  private count = element('p', 'am-count');
   private list = element('ol', 'am-list');
   private rows: HTMLButtonElement[] = [];
-  private segs: HTMLElement[] = [];
   private known: ReadonlyArray<Chapter> = [];
   private current = -2;
-  private markedFor = -1;
+  private shownDuration = -1;
+  private themeToken = 0;
   private scrubbing = false;
 
   override use(): void {
@@ -140,46 +147,14 @@ export class AutomixListPlugin
   }
 
   private build(): void {
-    this.root.setAttribute('aria-label', strings.nowPlaying);
+    this.root.setAttribute('aria-label', this.opts.title ?? strings.brand);
+    this.root.append(this.backdrop, this.header(), this.controlRow(), this.table(), this.bar());
 
-    const hero = element('article', 'am-hero');
-    const body = element('div', 'am-hero-body');
-    const meta = element('div', 'am-meta');
-    const trackBar = element('div', 'am-trackbar');
-    const controls = element('div', 'am-controls');
-    const timeline = element('div', 'am-timeline');
-    const rail = element('div', 'am-rail');
+    this.lifecycle.listen(this.bigPlay, 'click', () =>
+      void this.player.togglePlayback());
 
-    meta.append(element('p', 'am-sr', strings.nowPlaying), this.nowTitle, this.nowArtist);
-    trackBar.setAttribute('aria-hidden', 'true');
-    trackBar.append(this.trackFill);
-    this.trackClock.setAttribute('aria-label', strings.trackTime);
-    this.toggle.dataset['state'] = 'paused';
-    controls.append(this.previous, this.toggle, this.next);
-
-    this.seek.type = 'range';
-    this.seek.min = '0';
-    this.seek.step = '1';
-    this.seek.value = '0';
-    this.seek.setAttribute('aria-label', strings.seek);
-    this.map.setAttribute('aria-hidden', 'true');
-    rail.append(this.map, this.seek);
-    this.elapsed.setAttribute('aria-label', strings.elapsed);
-    this.total.setAttribute('aria-label', strings.total);
-    timeline.append(this.elapsed, rail, this.total);
-
-    body.append(this.heroCover, meta, trackBar, this.trackClock, controls, timeline, this.upNext());
-    hero.append(body);
-
-    const listPanel = element('div', 'am-listpanel');
-    const listHead = element('header', 'am-listhead');
-
-    listHead.append(element('h2', 'am-listtitle', strings.tracklist), this.count);
-    this.list.setAttribute('aria-label', strings.tracklist);
-    listPanel.append(listHead, this.list);
-
-    // The backdrop sits at the root: inside the sticky hero it would paint over the page header.
-    this.root.append(this.backdrop, hero, listPanel);
+    this.lifecycle.listen(this.filter, 'input', () =>
+      this.applyFilter());
 
     this.lifecycle.listen(this.toggle, 'click', () =>
       void this.player.togglePlayback());
@@ -204,16 +179,90 @@ export class AutomixListPlugin
     });
   }
 
-  private upNext(): HTMLElement {
-    const card = element('aside', 'am-next');
-    const text = element('div', 'am-next-text');
-    const label = element('p', 'am-label', strings.upNext);
+  /** The app's list-page header: cover, kind, title and "N tracks • length". */
+  private header(): HTMLElement {
+    const head = element('header', 'am-head');
+    const text = element('div', 'am-headtext');
 
-    label.append(' ', this.nextIn);
-    text.append(label, this.nextTitle, this.nextArtist);
-    card.append(this.nextCover, text);
+    text.append(
+      element('p', 'am-kind', strings.mix),
+      element('h1', 'am-headtitle', this.opts.title ?? strings.brand),
+      element('p', 'am-headsub', this.opts.subtitle ?? ''),
+      this.meta,
+    );
 
-    return card;
+    head.append(this.mosaic, text);
+
+    return head;
+  }
+
+  private controlRow(): HTMLElement {
+    const row = element('div', 'am-controlrow');
+    const label = element('label', 'am-filter');
+
+    this.filter.type = 'search';
+    this.filter.placeholder = strings.filter;
+    this.filter.setAttribute('aria-label', strings.filter);
+    label.append(this.filter);
+    row.append(this.bigPlay, label);
+
+    if (this.opts.actions) {
+      row.append(this.opts.actions);
+    }
+
+    return row;
+  }
+
+  private table(): HTMLElement {
+    const area = element('div', 'am-listarea');
+    const sort = element('div', 'am-sorthead am-grid');
+
+    sort.setAttribute('aria-hidden', 'true');
+
+    sort.append(
+      element('span', 'am-c-num', '#'),
+      element('span', '', strings.title),
+      element('span', 'am-c-at', strings.startsAt),
+      element('span', 'am-c-len', strings.length),
+    );
+
+    this.list.setAttribute('aria-label', strings.tracklist);
+    area.append(sort, this.list);
+
+    return area;
+  }
+
+  /** The app's desktop player bar; on a phone it folds into the mini player. */
+  private bar(): HTMLElement {
+    const bar = element('div', 'am-bar');
+    const now = element('div', 'am-now');
+    const nowText = element('div', 'am-text');
+    const center = element('div', 'am-center');
+    const buttons = element('div', 'am-buttons');
+    const progress = element('div', 'am-progress');
+    const upNext = element('div', 'am-next');
+    const nextText = element('div', 'am-text');
+    const nextLabel = element('p', 'am-label', strings.upNext);
+
+    nowText.append(this.nowTitle, this.nowArtist);
+    now.append(this.nowCover, nowText);
+    buttons.append(this.previous, this.toggle, this.next);
+    this.seek.type = 'range';
+    this.seek.min = '0';
+    this.seek.step = '1';
+    this.seek.value = '0';
+    this.seek.setAttribute('aria-label', strings.seek);
+    this.elapsed.setAttribute('aria-label', strings.elapsed);
+    this.total.setAttribute('aria-label', strings.total);
+    progress.append(this.elapsed, this.seek, this.total);
+    center.append(buttons, progress);
+    nextLabel.append(' ', this.nextIn);
+    nextText.append(nextLabel, this.nextTitle, this.nextArtist);
+    upNext.append(this.nextCover, nextText);
+    bar.setAttribute('aria-label', strings.nowPlaying);
+    bar.append(now, center, upNext);
+
+    return bar;
   }
 
   /** Puts the cover of `cue` into `box`, or a lettered tile in the track's own hue. */
@@ -247,25 +296,40 @@ export class AutomixListPlugin
 
   private trackRow(chapter: Chapter, index: number): HTMLButtonElement {
     const { artist, title } = splitCue(chapter.title);
-    const row = element('button', 'am-track');
-    const num = element('span', 'am-num');
-    const cover = element('span', 'am-cover am-cover-xs');
+    const row = element('button', 'am-track am-grid');
+    const num = element('span', 'am-c-num');
+    const main = element('span', 'am-main');
+    const cover = element('span', 'am-cover');
     const text = element('span', 'am-text');
-
-    row.type = 'button';
-    row.dataset['index'] = String(chapter.index);
     const numText = element('span', 'am-numtext', String(index + 1));
     const name = element('span', 'am-name', title);
     const by = element('span', 'am-by', artist);
-    const at = element('span', 'am-at', formatClock(chapter.start));
+    const at = element('span', 'am-c-at', formatClock(chapter.start));
 
+    row.type = 'button';
+    row.dataset['index'] = String(chapter.index);
+    row.dataset['search'] = chapter.title.toLowerCase();
     row.setAttribute('aria-label', `${strings.playTrack} ${index + 1}: ${chapter.title}`);
-    num.append(numText, element('span', 'am-eq'));
+    num.append(numText, eqSpinner());
     this.fillCover(cover, chapter.title, true);
     text.append(name, by);
-    row.append(num, cover, text, at);
+    main.append(cover, text);
+    row.append(num, main, at, element('span', 'am-c-len'));
 
     return row;
+  }
+
+  private applyFilter(): void {
+    const words = this.filter.value.trim()
+      .toLowerCase();
+
+    for (const row of this.rows) {
+      const item = row.parentElement;
+
+      if (item) {
+        item.hidden = words.length > 0 && !(row.dataset['search'] ?? '').includes(words);
+      }
+    }
   }
 
   private playTrack(event: Event): void {
@@ -299,12 +363,18 @@ export class AutomixListPlugin
       ? items
       : [element('li', 'am-empty', strings.noTracks)]));
 
-    this.count.textContent = chapters.length > 0
-      ? `${chapters.length} ${strings.tracks}`
-      : '';
+    this.mosaic.replaceChildren(...chapters.slice(0, MOSAIC).map((chapter) => {
+      const tile = element('span', 'am-cover');
 
+      this.fillCover(tile, chapter.title, false);
+
+      return tile;
+    }));
+
+    this.mosaic.dataset['count'] = String(Math.min(chapters.length, MOSAIC));
     this.current = -2;
-    this.markedFor = -1;
+    this.shownDuration = -1;
+    this.applyFilter();
     this.sync();
   }
 
@@ -317,27 +387,22 @@ export class AutomixListPlugin
       this.syncSeek(time, duration);
     }
 
-    this.total.textContent = formatClock(duration);
+    if (duration !== this.shownDuration) {
+      this.renderMeta(chapters, duration);
+    }
 
-    const rebuilt = this.renderMap(chapters, duration);
+    this.renderCountdown(chapters, current, next, time, duration);
 
-    this.renderProgress(chapters, current, next, time, duration);
-
-    if (current === this.current && !rebuilt) return;
+    if (current === this.current) return;
 
     this.current = current;
     this.renderTrack(chapters, current, next);
-
-    for (const [index, seg] of this.segs.entries()) {
-      seg.dataset['state'] = segState(index, current);
-    }
 
     for (const [index, row] of this.rows.entries()) {
       row.dataset['played'] = String(index < current);
 
       if (index === current) {
         row.setAttribute('aria-current', 'true');
-        row.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       } else {
         row.removeAttribute('aria-current');
       }
@@ -352,38 +417,33 @@ export class AutomixListPlugin
     this.seek.max = String(Math.max(whole, 0));
     this.seek.value = String(Math.floor(time));
 
-    this.seek.style.setProperty('--progress', duration > 0
+    this.seek.style.setProperty('--left', duration > 0
       ? `${(time / duration) * 100}%`
       : '0%');
 
     this.elapsed.textContent = formatClock(time);
   }
 
-  /** The mix map: one block per track, as wide as the track is long. Rebuilt only when the length or list changes. */
-  private renderMap(chapters: ReadonlyArray<Chapter>, duration: number): boolean {
-    if (!(duration > 0) || this.markedFor === duration)
-      return false;
+  /** "N tracks • length" in the header, and each row's length once the mix length is known. */
+  private renderMeta(chapters: ReadonlyArray<Chapter>, duration: number): void {
+    this.shownDuration = duration;
+    this.total.textContent = formatClock(duration);
 
-    this.markedFor = duration;
+    this.meta.textContent = duration > 0
+      ? `${chapters.length} ${strings.tracks} • ${formatClock(duration)}`
+      : `${chapters.length} ${strings.tracks}`;
 
-    this.segs = chapters.map((chapter, index) => {
-      const seg = element('span', 'am-seg');
+    for (const [index, row] of this.rows.entries()) {
       const span = trackSpan(chapters, index, duration);
+      const cell = row.querySelector('.am-c-len');
 
-      const hue = String(hueOf(chapter.title));
-
-      seg.style.flexGrow = String(span.end - span.start);
-      seg.style.setProperty('--hue', hue);
-
-      return seg;
-    });
-
-    this.map.replaceChildren(...this.segs);
-
-    return true;
+      if (cell && duration > 0) {
+        cell.textContent = formatClock(span.end - span.start);
+      }
+    }
   }
 
-  private renderProgress(
+  private renderCountdown(
     chapters: ReadonlyArray<Chapter>,
     current: number,
     next: number,
@@ -391,21 +451,8 @@ export class AutomixListPlugin
     duration: number,
   ): void {
     const span = trackSpan(chapters, current, duration);
-    const length = span.end - span.start;
-    const into = Math.max(0, time - span.start);
 
-    const progress = length > 0
-      ? `${Math.min(100, (into / length) * 100)}%`
-      : '0%';
-
-    this.trackFill.style.width = progress;
-    this.segs[current]?.style.setProperty('--seg-progress', progress);
-
-    this.trackClock.textContent = length > 0
-      ? `${formatClock(into)} / ${formatClock(length)}`
-      : '';
-
-    this.nextIn.textContent = next >= 0 && length > 0
+    this.nextIn.textContent = next >= 0 && span.end > time
       ? `${strings.inTime} ${formatClock(span.end - time)}`
       : '';
   }
@@ -419,15 +466,13 @@ export class AutomixListPlugin
     this.root.dataset['empty'] = String(chapters.length === 0);
     this.root.dataset['last'] = String(next < 0);
 
-    const cover = this.fillCover(this.heroCover, nowCue, false);
+    const cover = this.fillCover(this.nowCover, nowCue, false);
 
     this.backdrop.style.backgroundImage = cover
       ? `url("${cover}")`
       : '';
 
-    const hue = String(hueOf(nowCue));
-
-    this.backdrop.style.setProperty('--hue', hue);
+    void this.applyTheme(cover, nowCue);
 
     this.nowTitle.textContent = current < 0
       ? strings.nothingPlaying
@@ -446,27 +491,42 @@ export class AutomixListPlugin
     this.player.getPluginById<MediaSessionPlugin>(MediaSessionPlugin.id)?.metadata({
       title: now.title,
       artist: now.artist,
-      album: this.opts.album ?? strings.brand,
+      album: this.opts.title ?? strings.brand,
       ...(cover
         ? { artwork: [{ src: cover, sizes: '600x600' }] }
         : {}),
     });
   }
 
+  /** Tints the page from the cover, as the app does with --color-theme-8. */
+  private async applyTheme(cover: string | undefined, cue: string): Promise<void> {
+    const token = ++this.themeToken;
+    const color = cover
+      ? await coverThemeColor(cover)
+      : { h: hueOf(cue), s: 45 };
+
+    if (token !== this.themeToken) return;
+
+    const page = this.root.ownerDocument.documentElement;
+
+    page.style.setProperty('--theme-h', String(color.h));
+    page.style.setProperty('--theme-s', `${color.s}%`);
+  }
+
   private renderToggle(playing: boolean): void {
-    this.toggle.dataset['state'] = playing
-      ? 'playing'
-      : 'paused';
+    const label = playing
+      ? strings.pause
+      : strings.play;
 
     this.root.dataset['playing'] = String(playing);
 
-    this.toggle.setAttribute('aria-label', playing
-      ? strings.pause
-      : strings.play);
+    for (const button of [this.toggle, this.bigPlay]) {
+      button.setAttribute('aria-label', label);
 
-    // Fixed icon strings from icons.ts.
-    this.toggle.innerHTML = playing
-      ? icons.pause
-      : icons.play;
+      // Fixed icon strings from icons.ts.
+      button.innerHTML = playing
+        ? icons.pause
+        : icons.play;
+    }
   }
 }
