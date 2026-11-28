@@ -43,6 +43,17 @@ function iconButton(className: string, label: string, svg: string): HTMLButtonEl
   return button;
 }
 
+/** Where a track sits relative to the one playing: the mix map styles each block by it. */
+function segState(index: number, current: number): 'played' | 'current' | 'coming' {
+  if (index < current)
+    return 'played';
+
+  if (index === current)
+    return 'current';
+
+  return 'coming';
+}
+
 /** A stable hue per name, so a track without cover art keeps its color. */
 function hueOf(text: string): number {
   let hash = 0;
@@ -78,10 +89,11 @@ export class AutomixListPlugin
   private elapsed = element('span', 'am-clock');
   private total = element('span', 'am-clock');
   private seek = element('input', 'am-seek');
-  private markers = element('div', 'am-markers');
+  private map = element('div', 'am-map');
   private count = element('p', 'am-count');
   private list = element('ol', 'am-list');
   private rows: HTMLButtonElement[] = [];
+  private segs: HTMLElement[] = [];
   private known: ReadonlyArray<Chapter> = [];
   private current = -2;
   private markedFor = -1;
@@ -138,7 +150,7 @@ export class AutomixListPlugin
     const timeline = element('div', 'am-timeline');
     const rail = element('div', 'am-rail');
 
-    meta.append(element('p', 'am-label am-label-live', strings.nowPlaying), this.nowTitle, this.nowArtist);
+    meta.append(element('p', 'am-sr', strings.nowPlaying), this.nowTitle, this.nowArtist);
     trackBar.setAttribute('aria-hidden', 'true');
     trackBar.append(this.trackFill);
     this.trackClock.setAttribute('aria-label', strings.trackTime);
@@ -150,14 +162,14 @@ export class AutomixListPlugin
     this.seek.step = '1';
     this.seek.value = '0';
     this.seek.setAttribute('aria-label', strings.seek);
-    this.markers.setAttribute('aria-hidden', 'true');
-    rail.append(this.markers, this.seek);
+    this.map.setAttribute('aria-hidden', 'true');
+    rail.append(this.map, this.seek);
     this.elapsed.setAttribute('aria-label', strings.elapsed);
     this.total.setAttribute('aria-label', strings.total);
     timeline.append(this.elapsed, rail, this.total);
 
     body.append(this.heroCover, meta, trackBar, this.trackClock, controls, timeline, this.upNext());
-    hero.append(this.backdrop, body);
+    hero.append(body);
 
     const listPanel = element('div', 'am-listpanel');
     const listHead = element('header', 'am-listhead');
@@ -166,7 +178,8 @@ export class AutomixListPlugin
     this.list.setAttribute('aria-label', strings.tracklist);
     listPanel.append(listHead, this.list);
 
-    this.root.append(hero, listPanel);
+    // The backdrop sits at the root: inside the sticky hero it would paint over the page header.
+    this.root.append(this.backdrop, hero, listPanel);
 
     this.lifecycle.listen(this.toggle, 'click', () =>
       void this.player.togglePlayback());
@@ -305,13 +318,19 @@ export class AutomixListPlugin
     }
 
     this.total.textContent = formatClock(duration);
-    this.renderMarkers(chapters, duration);
+
+    const rebuilt = this.renderMap(chapters, duration);
+
     this.renderProgress(chapters, current, next, time, duration);
 
-    if (current === this.current) return;
+    if (current === this.current && !rebuilt) return;
 
     this.current = current;
     this.renderTrack(chapters, current, next);
+
+    for (const [index, seg] of this.segs.entries()) {
+      seg.dataset['state'] = segState(index, current);
+    }
 
     for (const [index, row] of this.rows.entries()) {
       row.dataset['played'] = String(index < current);
@@ -340,19 +359,28 @@ export class AutomixListPlugin
     this.elapsed.textContent = formatClock(time);
   }
 
-  /** One tick on the timeline per track change; redrawn only when the length or the list changes. */
-  private renderMarkers(chapters: ReadonlyArray<Chapter>, duration: number): void {
-    if (!(duration > 0) || this.markedFor === duration) return;
+  /** The mix map: one block per track, as wide as the track is long. Rebuilt only when the length or list changes. */
+  private renderMap(chapters: ReadonlyArray<Chapter>, duration: number): boolean {
+    if (!(duration > 0) || this.markedFor === duration)
+      return false;
 
     this.markedFor = duration;
 
-    this.markers.replaceChildren(...chapters.slice(1).map((chapter) => {
-      const tick = element('span', 'am-marker');
+    this.segs = chapters.map((chapter, index) => {
+      const seg = element('span', 'am-seg');
+      const span = trackSpan(chapters, index, duration);
 
-      tick.style.left = `${(chapter.start / duration) * 100}%`;
+      const hue = String(hueOf(chapter.title));
 
-      return tick;
-    }));
+      seg.style.flexGrow = String(span.end - span.start);
+      seg.style.setProperty('--hue', hue);
+
+      return seg;
+    });
+
+    this.map.replaceChildren(...this.segs);
+
+    return true;
   }
 
   private renderProgress(
@@ -366,9 +394,12 @@ export class AutomixListPlugin
     const length = span.end - span.start;
     const into = Math.max(0, time - span.start);
 
-    this.trackFill.style.width = length > 0
+    const progress = length > 0
       ? `${Math.min(100, (into / length) * 100)}%`
       : '0%';
+
+    this.trackFill.style.width = progress;
+    this.segs[current]?.style.setProperty('--seg-progress', progress);
 
     this.trackClock.textContent = length > 0
       ? `${formatClock(into)} / ${formatClock(length)}`

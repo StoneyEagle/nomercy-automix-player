@@ -110,9 +110,14 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(rows().map((row) => row.dataset['played'] === 'true')).toEqual([true, true, false]);
   });
 
-  it('puts one marker on the timeline per track change', () => {
+  it('draws the mix map: one block per track, sized by its length, the current one marked', () => {
+    mix().at = 50;
     mix().emit('time', mix().timeData());
-    expect(mount.querySelectorAll('.am-marker')).toHaveLength(2);
+
+    const blocks = [...mount.querySelectorAll<HTMLElement>('.am-map .am-seg')];
+
+    expect(blocks.map((block) => block.style.flexGrow)).toEqual(['40', '40', '40']);
+    expect(blocks.map((block) => block.dataset['state'])).toEqual(['played', 'current', 'coming']);
   });
 
   it('leaves the player\'s gap fillers out and seeks by the player\'s own index', () => {
