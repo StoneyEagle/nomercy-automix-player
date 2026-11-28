@@ -47,6 +47,7 @@ export class AutomixListPlugin
   private seek = element('input', 'am-seek');
   private list = element('ol', 'am-list');
   private rows: HTMLButtonElement[] = [];
+  private known: ReadonlyArray<Chapter> = [];
   private current = -2;
   private scrubbing = false;
 
@@ -63,8 +64,8 @@ export class AutomixListPlugin
     this.on('chapter', () =>
       this.sync());
 
-    this.on('chapters', () =>
-      this.renderList());
+    this.on('chapters', (payload) =>
+      this.renderList(payload.chapters));
 
     this.on('play', () =>
       this.renderToggle(true));
@@ -75,7 +76,7 @@ export class AutomixListPlugin
     this.on('ended', () =>
       this.renderToggle(false));
 
-    this.renderList();
+    this.renderList(this.player.chapters());
   }
 
   override dispose(): void {
@@ -174,8 +175,8 @@ export class AutomixListPlugin
     void this.player.play();
   }
 
-  private renderList(): void {
-    const chapters = this.player.chapters();
+  private renderList(chapters: ReadonlyArray<Chapter>): void {
+    this.known = chapters;
 
     this.rows = chapters.map((chapter, index) => this.trackRow(chapter, index));
 
@@ -197,7 +198,7 @@ export class AutomixListPlugin
 
   private sync(): void {
     const { time, duration } = this.player.timeData();
-    const chapters = this.player.chapters();
+    const chapters = this.known;
     const { current, next } = trackWindow(chapters, time);
 
     if (!this.scrubbing) {

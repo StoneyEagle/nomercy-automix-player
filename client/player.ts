@@ -8,8 +8,9 @@ interface MixItem extends MusicPlaylistItem {
 }
 
 const params = new URLSearchParams(location.search);
-const source = params.get('set') ?? './set.mp3';
-const chapters = params.get('chapters') ?? './set.vtt';
+// The player wants absolute media URLs; relative ones resolve against the page.
+const source = new URL(params.get('set') ?? './set.mp3', location.href).href;
+const chapters = new URL(params.get('chapters') ?? './set.vtt', location.href).href;
 const mount = document.getElementById('automix');
 
 if (mount) {

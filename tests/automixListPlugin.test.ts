@@ -91,6 +91,12 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(mount.querySelector('.am-toggle')?.getAttribute('aria-label')).toBe(strings.play);
   });
 
+  it('fills the list from the chapters event payload', () => {
+    mix().list = [];
+    mix().emit('chapters', { chapters });
+    expect(rows()).toHaveLength(3);
+  });
+
   it('says so when the mix has no track list', () => {
     mix().list = [];
     mix().emit('chapters', { chapters: [] });
