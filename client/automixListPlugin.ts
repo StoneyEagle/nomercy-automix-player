@@ -93,6 +93,14 @@ export class AutomixListPlugin
   private elapsed = element('span', 'am-clock');
   private total = element('span', 'am-clock');
   private seek = element('input', 'am-seek');
+  private markBar = element('div', 'am-marks');
+  private marks: Array<{
+    start: number;
+    end: number;
+    mark: HTMLElement;
+    fill: HTMLElement;
+  }> = [];
+
   private list = element('ol', 'am-list');
   private rows: HTMLButtonElement[] = [];
   private known: ReadonlyArray<Chapter> = [];
@@ -214,7 +222,11 @@ export class AutomixListPlugin
     this.seek.setAttribute('aria-label', strings.seek);
     this.elapsed.setAttribute('aria-label', strings.elapsed);
     this.total.setAttribute('aria-label', strings.total);
-    progress.append(this.seek, this.elapsed, this.total);
+    const timeline = element('div', 'am-timeline');
+
+    this.markBar.setAttribute('aria-hidden', 'true');
+    timeline.append(this.markBar, this.seek);
+    progress.append(timeline, this.elapsed, this.total);
     nextLabel.append(' ', this.nextIn);
     nextText.append(nextLabel, this.nextTitle, this.nextArtist);
     upNext.append(this.nextCover, nextText);
@@ -315,12 +327,12 @@ export class AutomixListPlugin
     const chapters = this.known;
     const { current, next } = trackWindow(chapters, time);
 
-    if (!this.scrubbing) {
-      this.syncSeek(time, duration);
-    }
-
     if (duration !== this.shownDuration) {
       this.renderMeta(chapters, duration);
+    }
+
+    if (!this.scrubbing) {
+      this.syncSeek(time, duration);
     }
 
     this.renderCountdown(chapters, current, next, time, duration);
@@ -354,12 +366,44 @@ export class AutomixListPlugin
       : '0%');
 
     this.elapsed.textContent = formatClock(time);
+
+    for (const mark of this.marks) {
+      const share = (time - mark.start) / (mark.end - mark.start);
+
+      mark.fill.style.transform = `scaleX(${Math.min(1, Math.max(0, share))})`;
+    }
+  }
+
+  /** One segment per track on the seek bar, like the video player's chapter markers. */
+  private renderMarks(chapters: ReadonlyArray<Chapter>, duration: number): void {
+    const tracks = duration > 0
+      ? chapters
+      : [];
+
+    this.marks = tracks.map((_chapter, index) => {
+      const span = trackSpan(chapters, index, duration);
+      const fill = element('span', 'am-mark-fill');
+      const mark = element('span', 'am-mark');
+
+      mark.style.left = `${(span.start / duration) * 100}%`;
+      mark.style.width = `calc(${((span.end - span.start) / duration) * 100}% - 2px)`;
+      mark.append(fill);
+
+      return {
+        ...span,
+        mark,
+        fill,
+      };
+    });
+
+    this.markBar.replaceChildren(...this.marks.map((entry) => entry.mark));
   }
 
   /** "N tracks • length" in the header, and each row's length once the mix length is known. */
   private renderMeta(chapters: ReadonlyArray<Chapter>, duration: number): void {
     this.shownDuration = duration;
     this.total.textContent = formatClock(duration);
+    this.renderMarks(chapters, duration);
 
     this.meta.textContent = duration > 0
       ? `${chapters.length} ${strings.tracks} • ${formatClock(duration)}`

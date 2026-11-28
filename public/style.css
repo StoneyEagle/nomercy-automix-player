@@ -123,9 +123,37 @@ button { font: inherit; color: inherit; }
 
 .am-clock:last-child { text-align: right; }
 
+/* Track marks under a transparent range input, like the video player's chapter bar. */
+.am-timeline { position: relative; grid-column: 1 / -1; }
+
+.am-marks { position: absolute; inset: .5rem 0; pointer-events: none; }
+
+.am-mark {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(248 249 250 / .2);
+}
+
+.am-mark-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.am-marks:not(:empty) + .am-seek { background: transparent; }
+
+.am-timeline:hover .am-marks { inset: .4375rem 0; }
+
 .am-seek {
   --left: 0%;
-  grid-column: 1 / -1;
+  position: relative;
+  display: block;
   width: 100%;
   height: .375rem;
   margin: .5rem 0;

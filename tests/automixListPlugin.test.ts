@@ -116,6 +116,19 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(mount.querySelector('.am-tracks .am-meta')?.textContent).toBe(`3 ${strings.tracks} • 2:00`);
   });
 
+  it('marks every track on the seek bar and fills the marks up to the time', () => {
+    mix().at = 60;
+    mix().emit('time', mix().timeData());
+
+    const marks = [...mount.querySelectorAll<HTMLElement>('.am-mark')];
+    const fills = marks.map((mark) => mark.querySelector<HTMLElement>('.am-mark-fill')?.style.transform);
+
+    const lefts = marks.map((mark) => Number.parseFloat(mark.style.left));
+
+    expect(lefts.map(Math.round)).toEqual([0, 33, 67]);
+    expect(fills).toEqual(['scaleX(1)', 'scaleX(0.5)', 'scaleX(0)']);
+  });
+
   it('puts the cover of the track playing now behind the page', () => {
     mix().at = 50;
     mix().emit('time', mix().timeData());
