@@ -79,8 +79,8 @@ where the TV was.
 
 The TV plays the mix file itself through Google's Default Media Receiver, so
 the audio host must allow the TV to fetch it (plain HTTPS with range requests
-is enough). The page loads Google's Cast script from `gstatic.com` in Chrome
-only; other browsers get no cast button. Volume stays separate: the TV keeps
+is enough). The player's cast-sender plugin loads Google's Cast script from
+`gstatic.com` in Chrome only; other browsers get no cast button. Volume stays separate: the TV keeps
 its own.
 
 ## Develop
