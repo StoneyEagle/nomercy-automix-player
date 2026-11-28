@@ -94,6 +94,8 @@ export class AutomixListPlugin
   private total = element('span', 'am-clock');
   private seek = element('input', 'am-seek');
   private markBar = element('div', 'am-marks');
+  private sheetButton = iconButton('am-sheetbtn', strings.tracklist, icons.list);
+  private closeButton = iconButton('am-close', strings.close, icons.close);
   private marks: Array<{
     start: number;
     end: number;
@@ -164,6 +166,19 @@ export class AutomixListPlugin
     }
 
     this.root.append(stage);
+    this.setSheet(false);
+
+    this.lifecycle.listen(this.sheetButton, 'click', () =>
+      this.setSheet(true));
+
+    this.lifecycle.listen(this.closeButton, 'click', () =>
+      this.setSheet(false));
+
+    this.lifecycle.listen(this.root, 'keydown', (event) => {
+      if (event instanceof KeyboardEvent && event.key === 'Escape') {
+        this.setSheet(false);
+      }
+    });
 
     this.lifecycle.listen(this.toggle, 'click', () =>
       void this.player.togglePlayback());
@@ -194,6 +209,7 @@ export class AutomixListPlugin
     const head = element('header', 'am-head');
 
     head.append(
+      this.closeButton,
       element('h1', 'am-headtitle', this.opts.title ?? strings.brand),
       element('p', 'am-headsub', this.opts.subtitle ?? ''),
       this.meta,
@@ -233,7 +249,7 @@ export class AutomixListPlugin
     progress.append(timeline, this.elapsed, this.total);
     nextLabel.append(' ', this.nextIn);
     nextText.append(nextLabel, this.nextTitle, this.nextArtist);
-    upNext.append(this.nextCover, nextText);
+    upNext.append(this.nextCover, nextText, this.sheetButton);
     card.setAttribute('aria-label', strings.nowPlaying);
     card.append(now, progress, buttons, upNext);
 
@@ -299,6 +315,16 @@ export class AutomixListPlugin
 
     this.player.seekToChapter(Number(row.dataset['index']));
     void this.player.play();
+    this.setSheet(false);
+  }
+
+  /** On a phone the track list is a sheet over the player; on a wide screen it is always shown. */
+  private setSheet(open: boolean): void {
+    this.root.dataset['sheet'] = open
+      ? 'open'
+      : 'closed';
+
+    this.sheetButton.setAttribute('aria-expanded', String(open));
   }
 
   private renderList(all: ReadonlyArray<Chapter>): void {

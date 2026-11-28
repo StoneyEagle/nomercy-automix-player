@@ -140,6 +140,18 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(mount.querySelector('.am-tracks .am-meta')?.textContent).toBe(`3 ${strings.tracks} • 2:00`);
   });
 
+  it('opens the track list as a sheet and closes it when a track is picked', () => {
+    const root = mount.querySelector<HTMLElement>('.am');
+
+    mount.querySelector<HTMLButtonElement>('.am-sheetbtn')?.click();
+    expect(root?.dataset['sheet']).toBe('open');
+    rows()[1]?.click();
+    expect(root?.dataset['sheet']).toBe('closed');
+    mount.querySelector<HTMLButtonElement>('.am-sheetbtn')?.click();
+    mount.querySelector<HTMLButtonElement>('.am-close')?.click();
+    expect(root?.dataset['sheet']).toBe('closed');
+  });
+
   it('puts the cover of the track playing now behind the page', () => {
     mix().at = 50;
     mix().emit('time', mix().timeData());

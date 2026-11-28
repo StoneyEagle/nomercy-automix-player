@@ -3,6 +3,8 @@ export const strings = {
   brand: 'NoMercy Automix',
   mixes: 'Mixes',
   tracklist: 'Track list',
+  showTracks: 'Tracks',
+  close: 'Close',
   nowPlaying: 'Now playing',
   upNext: 'Up next',
   inTime: 'in',
