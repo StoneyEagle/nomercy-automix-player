@@ -1,26 +1,46 @@
 # nomercy-automix-player
 
-A small static page that plays one long mix and shows its track list, the
-current track and the upcoming one. It is a NoMercy music player plus one
-plugin (`AutomixListPlugin`). The player reads the chapter list from a WebVTT
-file; there is no other metadata format.
+A small static page for pre-mixed DJ sets: one audio file that already holds
+the whole mix. It shows the track playing now with its cover, the one up next
+with a countdown, a map of the whole set, and the full track list. It is the
+NoMercy music player plus one plugin (`AutomixListPlugin`).
+
+The page does no mixing. The tracks are the chapters of a WebVTT file, read by
+the player's own chapter support.
 
 ## Host it
 
 1. `npm install && npm run build`
-2. Copy the contents of `dist/` to any static host, next to your `set.mp3` and
-   `set.vtt`.
-3. Open the page. Defaults are `./set.mp3` and `./set.vtt`.
+2. Copy `dist/` to any static host.
+3. List your mixes in `mixes.json` next to `index.html`, and put each mix's
+   track list (and optional covers) beside it.
 
-Other locations: `?set=<url of mp3>&chapters=<url of vtt>`. The mp3 host needs
-range requests and no CORS headers (the page uses a plain `<audio>` element).
-The vtt host needs `Access-Control-Allow-Origin` when it is on another host.
-Without a chapter file the mix still plays and the list says so.
+The audio may live on another host. That host needs range requests and no
+CORS headers: the page plays it in a plain `<audio>` element.
 
-## The chapters file
+## mixes.json
 
-One cue per track. The cue start is where the track starts in the mix. The cue
-text is `Artist – Title`.
+```json
+[
+  {
+    "id": "my-mix",
+    "title": "My Mix",
+    "subtitle": "Spring 2026",
+    "set": "https://example.org/my-mix.mp3",
+    "chapters": "mixes/my-mix.vtt",
+    "covers": "mixes/my-mix.json"
+  }
+]
+```
+
+The first mix plays by default; `?mix=<id>` picks another, and the header shows
+a switcher when there is more than one. `?set=<mp3>&chapters=<vtt>` plays any
+file without a list.
+
+## The track list (WebVTT)
+
+One cue per track. The cue starts where the track takes over in the mix. The
+cue text is `Artist – Title`.
 
 ```
 WEBVTT
@@ -31,6 +51,21 @@ Some Artist – First Song
 03:40.000 --> 07:05.000
 Other Artist – Second Song
 ```
+
+## Covers (optional)
+
+A JSON object from cue text to an image URL. A track without one gets a
+lettered tile in its own color.
+
+```json
+{ "Some Artist – First Song": "https://example.org/first.jpg" }
+```
+
+## Keys
+
+Space plays and pauses, arrows seek and change the volume, `n` and `p` jump to
+the next and the previous track. Media keys and the phone lock screen do the
+same and show the current track.
 
 ## Develop
 
