@@ -1,0 +1,16 @@
+export const strings = {
+  pageTitle: 'Automix',
+  tracklist: 'Track list',
+  nowPlaying: 'Now playing',
+  upNext: 'Up next',
+  nothingNext: 'Last track',
+  nothingPlaying: 'Press play to start the mix',
+  play: 'Play',
+  pause: 'Pause',
+  seek: 'Seek in the mix',
+  elapsed: 'Elapsed time',
+  total: 'Total time',
+  playTrack: 'Play track',
+  noTracks: 'No track list for this mix',
+  loadFailed: 'The mix could not be loaded.',
+} as const;

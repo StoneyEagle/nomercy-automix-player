@@ -1,0 +1,195 @@
+:root {
+  --primary: #2e90fa;
+  --bg: #101010;
+  --surface: #f8f9fa;
+  --gray-1: #d8d8d9;
+  --gray-2: #b1b1b4;
+  --gray-3: #8a8a8e;
+  --gray-4: #636369;
+  --card: color-mix(in srgb, var(--surface) 6%, var(--bg));
+  --line: color-mix(in srgb, var(--surface) 12%, var(--bg));
+  --radius: 1rem;
+  --radius-inner: 0.5rem;
+  --pad: 1rem;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--gray-1);
+  font-family: Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+.am {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem var(--pad) 3rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.am-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.am-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  min-width: 0;
+}
+
+.am-now { border-color: var(--primary); }
+
+.am-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray-3);
+}
+
+.am-now .am-label { color: var(--primary); }
+
+.am-title {
+  margin: 0;
+  color: var(--surface);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-artist {
+  margin: 0;
+  color: var(--gray-2);
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 1.2em;
+}
+
+.am[data-empty='true'] .am-next { display: none; }
+
+.am-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem var(--pad) 0.5rem 0.5rem;
+}
+
+.am-toggle {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: var(--primary);
+  color: var(--bg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.am-toggle::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 0.8rem solid currentcolor;
+  border-top: 0.5rem solid transparent;
+  border-bottom: 0.5rem solid transparent;
+  margin-left: 0.2rem;
+}
+
+.am-toggle[data-state='playing']::before {
+  width: 0.8rem;
+  height: 1rem;
+  border: 0;
+  margin: 0;
+  background: linear-gradient(90deg, currentcolor 35%, transparent 35% 65%, currentcolor 65%);
+}
+
+.am-clock {
+  flex: none;
+  min-width: 3.2rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--gray-2);
+  text-align: center;
+}
+
+.am-seek {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.am-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+  display: grid;
+  gap: 0.125rem;
+}
+
+.am-track {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  grid-template-areas: 'num name at' 'num by at';
+  column-gap: 0.5rem;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-inner);
+  padding: 0.5rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.am-track:hover { background: color-mix(in srgb, var(--surface) 6%, transparent); }
+
+.am-track[aria-current='true'] {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.am-num { grid-area: num; color: var(--gray-4); font-variant-numeric: tabular-nums; align-self: center; }
+.am-name { grid-area: name; color: var(--surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-by { grid-area: by; color: var(--gray-3); font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-at { grid-area: at; color: var(--gray-3); font-size: 0.8125rem; align-self: center; font-variant-numeric: tabular-nums; }
+.am-track[aria-current='true'] .am-num { color: var(--primary); }
+
+.am-empty { padding: 0.75rem; color: var(--gray-3); }
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.am-track, .am-toggle { transition: background-color 120ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .am-track, .am-toggle { transition: none; }
+}
+
+@media (max-width: 30rem) {
+  .am-cards { grid-template-columns: 1fr; }
+  .am-clock { min-width: 2.6rem; }
+}
