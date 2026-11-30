@@ -50,8 +50,10 @@ export function castFeed(
       entry.artist = artist;
     }
 
+    // The same image as backdrop: the receiver shows it blurred, with a wash in its own color.
     if (cover) {
       entry.cover = cover;
+      entry.backdrop = cover;
     }
 
     if (end > cue.start) {

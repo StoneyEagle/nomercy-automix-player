@@ -16,6 +16,7 @@ describe('castFeed', () => {
         title: 'TiK ToK',
         artist: 'Kesha',
         cover: 'https://img.example/k.jpg',
+        backdrop: 'https://img.example/k.jpg',
         range: { start: 0, end: 40 },
         next: { title: 'Untitled' },
       },
