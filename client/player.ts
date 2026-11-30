@@ -73,7 +73,7 @@ async function start(mount: HTMLElement): Promise<void> {
     })
     .addPlugin(AutomixKeyHandlerPlugin)
     .addPlugin(AutomixMediaSessionPlugin)
-    .addPlugin(CastSenderPlugin)
+    .addPlugin(CastSenderPlugin, { screen: true })
     // Plain <audio>: a mix on a host without CORS headers must still play.
     .setup({
       backend: 'audio-element',
