@@ -114,6 +114,18 @@ describePlugin(AutomixListPlugin, (ctx) => {
     expect(mix().sought).toEqual([2]);
   });
 
+  it('sets the volume from the slider and follows a volume change from elsewhere', () => {
+    const slider = mount.querySelector<HTMLInputElement>('.am-volume input')!;
+
+    expect(slider.getAttribute('aria-label')).toBe(strings.volume);
+    slider.value = '35';
+    slider.dispatchEvent(new Event('input'));
+    expect(mix().volume()).toBe(35);
+
+    mix().emit('volume', { level: 70 });
+    expect(slider.value).toBe('70');
+  });
+
   it('labels the controls', () => {
     expect(mount.querySelector('.am-toggle')?.getAttribute('aria-label')).toBe(strings.play);
   });

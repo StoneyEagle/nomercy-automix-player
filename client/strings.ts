@@ -17,6 +17,7 @@ export const strings = {
   seek: 'Seek in the mix',
   elapsed: 'Elapsed time',
   total: 'Total time',
+  volume: 'Volume',
   trackTime: 'Time in this track',
   playTrack: 'Play track',
   tracks: 'tracks',

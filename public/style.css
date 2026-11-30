@@ -235,6 +235,13 @@ body { height: 100dvh; overflow: hidden; }
 
 .am-seek::-moz-range-thumb { width: .875rem; height: .875rem; border: 0; border-radius: 50%; background: var(--white); }
 
+/* Volume: the seek bar's look, shorter, behind the app's volume icon. */
+.am-volume { display: flex; align-items: center; gap: .625rem; width: min(100%, 14rem); margin: .5rem auto 0; color: var(--gray-2); }
+
+.am-volicon { display: grid; flex: 0 0 auto; width: 1.25rem; height: 1.25rem; }
+
+.am-volume .am-seek { flex: 1 1 auto; margin: 0; }
+
 /* Controls */
 .am-buttons { display: flex; justify-content: center; align-items: center; gap: 1.25rem; margin-top: .5rem; }
 

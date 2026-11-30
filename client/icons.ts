@@ -6,7 +6,11 @@ const svg = (path: string): string =>
 // The NoMercy app's cast icon (nomercy-app-web resources/icons/chromecast.svg), a stroke icon.
 const castPath = 'M3 18h.01M3 16a2 2 0 0 1 2 2v0m-2-4.5A4.5 4.5 0 0 1 7.5 18v0M3 11a7 7 0 0 1 7 7v0M3 8.5V8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6.5';
 
+// The NoMercy app's volume icon (nomercy-app-web resources/icons/volumeThree.svg), a stroke icon.
+const volumePath = 'M6 8h-.4c-1.5 0-2.25 0-2.776.382a2 2 0 0 0-.442.442C2 9.35 2 10.1 2 11.6v.8c0 1.5 0 2.25.382 2.776q.187.256.442.442C3.35 16 4.1 16 5.6 16H6m0-8 1.614-.922c2.11-1.206 3.165-1.809 4.01-1.532a2 2 0 0 1 .717.416C13 6.558 13 7.773 13 10.203v3.594c0 2.43 0 3.645-.66 4.24-.207.188-.451.33-.717.417-.844.277-1.899-.326-4.01-1.532L6 16m0-8v8m10.064-6.571a4 4 0 0 1-.045 5.195M18.362 7.5a7 7 0 0 1-.08 9.092m2.378-11.02a10 10 0 0 1-.113 12.989';
+
 export const icons = {
+  volume: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="${volumePath}"/></svg>`,
   cast: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="${castPath}"/></svg>`,
   play: svg('m11.957 5.91 3.867 2.063c1.103.588 2.012 1.073 2.664 1.528.656.459 1.26 1.025 1.442 1.856a3 3 0 0 1 0 1.287c-.182.83-.786 1.396-1.442 1.855-.652.455-1.56.94-2.664 1.528l-3.867 2.063c-.992.529-1.818.969-2.498 1.233-.695.27-1.44.439-2.193.178a3 3 0 0 1-1.053-.632c-.585-.541-.786-1.279-.876-2.02-.087-.724-.087-1.659-.087-2.784v-4.13c0-1.125 0-2.06.087-2.785.09-.74.291-1.478.876-2.019A3 3 0 0 1 7.266 4.5c.752-.261 1.498-.091 2.193.178.68.264 1.506.704 2.498 1.233'),
   pause: svg('M8 5a2 2 0 0 1 2 2v10a2 2 0 1 1-4 0V7a2 2 0 0 1 2-2m8 0a2 2 0 0 1 2 2v10a2 2 0 1 1-4 0V7a2 2 0 0 1 2-2'),

@@ -94,6 +94,7 @@ export class AutomixListPlugin
   private elapsed = element('span', 'am-clock');
   private total = element('span', 'am-clock');
   private seek = element('input', 'am-seek');
+  private volume = element('input', 'am-seek');
   private markBar = element('div', 'am-marks');
   private sheetButton = iconButton('am-sheetbtn', strings.tracklist, icons.list);
   private closeButton = iconButton('am-close', strings.close, icons.close);
@@ -131,6 +132,10 @@ export class AutomixListPlugin
 
     this.on('chapters', (payload) =>
       this.renderList(payload.chapters));
+
+    // While casting the cast-sender plugin forwards this level to the TV, and a TV change comes back here.
+    this.on('volume', ({ level }) =>
+      this.renderVolume(level));
 
     this.on('play', () =>
       this.renderToggle(true));
@@ -239,6 +244,11 @@ export class AutomixListPlugin
     this.lifecycle.listen(this.list, 'click', (event) =>
       this.playTrack(event));
 
+    this.lifecycle.listen(this.volume, 'input', () => {
+      this.renderVolume(Number(this.volume.value));
+      void this.player.volume(Number(this.volume.value));
+    });
+
     this.lifecycle.listen(this.seek, 'input', () => {
       this.scrubbing = true;
       this.elapsed.textContent = formatClock(Number(this.seek.value));
@@ -305,9 +315,32 @@ export class AutomixListPlugin
     nextText.append(nextLabel, this.nextTitle, this.nextArtist);
     upNext.append(this.nextCover, nextText, this.sheetButton);
     card.setAttribute('aria-label', strings.nowPlaying);
-    card.append(now, progress, buttons, upNext);
+    card.append(now, progress, buttons, this.volumeRow(), upNext);
 
     return card;
+  }
+
+  /** The volume slider (0-100), behind the NoMercy app's volume icon. */
+  private volumeRow(): HTMLElement {
+    const row = element('div', 'am-volume');
+    const icon = element('span', 'am-volicon');
+
+    // A fixed string from icons.ts, never user input.
+    icon.innerHTML = icons.volume;
+    this.volume.type = 'range';
+    this.volume.min = '0';
+    this.volume.max = '100';
+    this.volume.step = '1';
+    this.volume.setAttribute('aria-label', strings.volume);
+    this.renderVolume(this.player.volume());
+    row.append(icon, this.volume);
+
+    return row;
+  }
+
+  private renderVolume(level: number): void {
+    this.volume.value = String(level);
+    this.volume.style.setProperty('--left', `${level}%`);
   }
 
   /** Puts the cover of `cue` into `box`, or a lettered tile in the track's own hue. */
