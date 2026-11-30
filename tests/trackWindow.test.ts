@@ -1,7 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { trackSpan, trackWindow } from '../client/trackWindow';
+import { castFeed, trackSpan, trackWindow } from '../client/trackWindow';
 
 const cues = [{ start: 0 }, { start: 40 }, { start: 80 }];
+
+describe('castFeed', () => {
+  const tracks = [
+    { start: 0, title: 'Kesha – TiK ToK' },
+    { start: 40, title: 'Untitled' },
+  ];
+
+  it('gives the receiver one timed entry per track, with cover and the next track', () => {
+    expect(castFeed(tracks, { 'Kesha – TiK ToK': 'https://img.example/k.jpg' }, 126)).toEqual([
+      {
+        at: 0,
+        title: 'TiK ToK',
+        artist: 'Kesha',
+        cover: 'https://img.example/k.jpg',
+        range: { start: 0, end: 40 },
+        next: { title: 'Untitled' },
+      },
+      {
+        at: 40,
+        title: 'Untitled',
+        range: { start: 40, end: 126 },
+      },
+    ]);
+  });
+
+  it('leaves the last range out while the length is unknown', () => {
+    expect(castFeed(tracks, {}, 0)[1]).toEqual({ at: 40, title: 'Untitled' });
+  });
+});
 
 describe('trackSpan', () => {
   it('ends a track where the next one starts', () => {

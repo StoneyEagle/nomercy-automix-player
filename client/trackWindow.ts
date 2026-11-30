@@ -1,3 +1,5 @@
+import type { CastFeedEntry } from '@nomercy-entertainment/nomercy-player-core/plugins/cast-sender';
+
 /** The current and the upcoming track for a time in the mix. -1 means none. */
 export interface TrackWindow {
   current: number;
@@ -29,6 +31,50 @@ export function trackSpan(cues: ReadonlyArray<{ start: number }>, index: number,
     return { start: 0, end: 0 };
 
   return { start: cue.start, end: cues[index + 1]?.start ?? duration };
+}
+
+/** One cast feed entry per track: the receiver switches title, cover and up next on its own clock. */
+export function castFeed(
+  cues: ReadonlyArray<{ start: number; title: string }>,
+  covers: Readonly<Record<string, string>>,
+  duration: number,
+): CastFeedEntry[] {
+  return cues.map((cue, index) => {
+    const { artist, title } = splitCue(cue.title);
+    const entry: CastFeedEntry = { at: cue.start, title };
+    const cover = covers[cue.title];
+    const following = cues[index + 1];
+    const end = following?.start ?? duration;
+
+    if (artist) {
+      entry.artist = artist;
+    }
+
+    if (cover) {
+      entry.cover = cover;
+    }
+
+    if (end > cue.start) {
+      entry.range = { start: cue.start, end };
+    }
+
+    if (following) {
+      entry.next = upNext(following.title, covers);
+    }
+
+    return entry;
+  });
+}
+
+function upNext(cue: string, covers: Readonly<Record<string, string>>): NonNullable<CastFeedEntry['next']> {
+  const next: NonNullable<CastFeedEntry['next']> = { title: splitCue(cue).title };
+  const cover = covers[cue];
+
+  if (cover) {
+    next.cover = cover;
+  }
+
+  return next;
 }
 
 /** Cue text is "Artist – Title"; text without a separator is all title. */

@@ -6,7 +6,7 @@ import { MediaSessionPlugin } from '@nomercy-entertainment/nomercy-music-player/
 import { icons } from './icons';
 import type { Covers } from './mixes';
 import { strings } from './strings';
-import { formatClock, splitCue, trackSpan, trackWindow } from './trackWindow';
+import { castFeed, formatClock, splitCue, trackSpan, trackWindow } from './trackWindow';
 
 /** Options for {@link AutomixListPlugin}. */
 export interface AutomixListOptions {
@@ -130,12 +130,18 @@ export class AutomixListPlugin
     this.on('chapter', () =>
       this.sync());
 
-    this.on('chapters', (payload) =>
-      this.renderList(payload.chapters));
+    this.on('chapters', (payload) => {
+      this.renderList(payload.chapters);
+      this.sendFeed();
+    });
 
-    // While casting the cast-sender plugin forwards this level to the TV, and a TV change comes back here.
+    // While casting the cast-sender plugin forwards this level to the TV.
     this.on('volume', ({ level }) =>
       this.renderVolume(level));
+
+    // The receiver drops its feed on a new load, so it goes out again after each one.
+    this.on('mediaReady', () =>
+      this.sendFeed());
 
     this.on('play', () =>
       this.renderToggle(true));
@@ -150,8 +156,10 @@ export class AutomixListPlugin
       this.castButton.hidden = !available;
     });
 
-    this.on(CastSenderPlugin, 'cast:connected', ({ deviceName }) =>
-      this.renderCast(deviceName));
+    this.on(CastSenderPlugin, 'cast:connected', ({ deviceName }) => {
+      this.renderCast(deviceName);
+      this.sendFeed();
+    });
 
     this.on(CastSenderPlugin, 'cast:disconnected', () =>
       this.renderCast(null));
@@ -162,6 +170,18 @@ export class AutomixListPlugin
   /** The player's cast-sender plugin, when the page added it. */
   private castSender(): CastSenderPlugin | undefined {
     return this.player.getPluginById<CastSenderPlugin>(CastSenderPlugin.id);
+  }
+
+  /** Hands the TV every track with its cover, so the cast view follows the mix by itself. */
+  private sendFeed(): void {
+    const sender = this.castSender();
+
+    if (!sender?.isConnected() || this.known.length === 0) return;
+
+    const { duration } = this.player.timeData();
+    const entries = castFeed(this.known, this.opts.covers ?? {}, duration);
+
+    sender.feed(entries);
   }
 
   private toggleCast(): void {
